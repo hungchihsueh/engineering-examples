@@ -38,6 +38,8 @@ Use Node.js 22.18+ with full ICU. The first two examples run offline with built-
 npm test
 ```
 
+The [integration tests](tests/locale-release.test.ts) simulate a French number changing during release. A digest mismatch catches the change. The parser then distinguishes a misplaced ASCII space from malformed grouping. The tests only use in-memory fixtures.
+
 For the live browser check, install the pinned dependency and Chromium.
 
 ```sh
