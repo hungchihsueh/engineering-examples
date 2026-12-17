@@ -17,6 +17,15 @@ flowchart LR
   J[Synthetic polygons] --> K[Bounding boxes] --> L[Exact spatial predicate]
 ```
 
+## Design decisions
+
+| Failure mode | Decision and tradeoff | Case study |
+| --- | --- | --- |
+| A parser silently changes an amount | [Suggest a separator](numbers/test.ts) only when the entire corrected string validates. Ambiguous input requires a human decision. | [Number input](https://hungchihsueh.com/en/projects/locale-numbers) |
+| A retry hides a stale page | [Retry a transient read](release/test.js) and still compare the digest. Retain mismatches and permanent errors in manifest order. | [Sites release](https://hungchihsueh.com/en/projects/sites) |
+| A missing glyph looks right but triggers an extra download | [Track requests](fonts/check.js) in fresh Chromium contexts. The full font remains available for dynamic text. The checks depend on the live site. | [Font loading](https://hungchihsueh.com/en/projects/portfolio) |
+| A site falls inside a polygon’s hole | [Use the box as a candidate filter](spatial/check.sql), then check the geometry. A shared edge counts as an intersection but has zero area. | [Site analysis](https://hungchihsueh.com/en/projects/spatial-analysis) |
+
 ## Continuous integration
 
 [Verification runs](https://github.com/hungchihsueh/engineering-examples/actions/workflows/verify.yml) run on pull requests, pushes to main and manual dispatch. The Node.js tests use local fixtures, the SQL checks use a disposable PostGIS service and the Chromium job makes 40 fresh page visits to the public portfolio. A live-site outage can fail the browser job independently of the offline checks.
@@ -47,5 +56,7 @@ For SQL, point psql at a **disposable** database with PostGIS enabled. See [setu
 - [發布驗證](release/)區分內容不符和讀取失敗，避免把失敗頁面漏算成成功。
 - [字型載入](fonts/)檢查瀏覽器的實際請求，頁面仍能正常顯示時也可找出多餘下載。
 - [空間查詢](spatial/)比較外框相交、幾何相交與交集面積。資料只用示意座標。
+
+在 [GitHub Actions](https://github.com/hungchihsueh/engineering-examples/actions/workflows/verify.yml) 可分別查看離線測試、PostGIS 查詢與正式站字型檢查。發布範例的 20,554 頁是合成資料，正式站結果另見各案例。
 
 Built with Codex assistance. The examples use no employer source code, customer records, credentials or private infrastructure.
