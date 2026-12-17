@@ -1,0 +1,16 @@
+{
+  "name": "engineering-examples",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test numbers/test.ts release/test.js",
+    "test:fonts": "node fonts/check.js",
+    "test:gis": "psql -X -v ON_ERROR_STOP=1 -f spatial/check.sql"
+  },
+  "devDependencies": {
+    "playwright": "1.65.0"
+  }
+}

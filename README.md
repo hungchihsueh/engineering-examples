@@ -1,0 +1,47 @@
+# Engineering examples · 工程驗證範例
+
+Four small checks for mistakes that can survive a happy-path demo. Start with the [tests](numbers/test.ts) or the [spatial query](spatial/check.sql). Each example is independently runnable. [中文導讀](#中文導讀)
+
+| Question | Run | Evidence |
+| --- | --- | --- |
+| [Can a space be repaired safely?](numbers/) | `npm test` | 900 generated inputs across 12 locales plus boundary checks |
+| [Did every page match?](release/) | `npm test` | 20,554 **synthetic** HTML documents, 8 injected interruptions and a failure test |
+| [Did the browser fetch the full font?](fonts/) | `npm run test:fonts` | 2 languages × 5 routes × 2 widths on my live portfolio |
+| [Do overlapping boxes imply intersecting shapes?](spatial/) | `npm run test:gis` | 4 synthetic PostGIS cases, including a hole and a touching edge |
+
+```mermaid
+flowchart LR
+  A[Generated text] --> B[Intl grouping validation] --> C[Correction or rejection]
+  D[Build manifest] --> E[Bounded reader] --> F[SHA-256 results]
+  G[Fresh Chromium context] --> H[Font request log] --> I[Regression assertion]
+  J[Synthetic polygons] --> K[Bounding boxes] --> L[Exact spatial predicate]
+```
+
+## Quick start
+
+Use Node.js 22.18+ with full ICU. The first two examples run offline with built-in modules.
+
+```sh
+npm test
+```
+
+For the live browser check, install the pinned dependency and Chromium.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:fonts
+```
+
+For SQL, point psql at a **disposable** database with PostGIS enabled. See [setup and expected rows](spatial/). No server is needed for the other three examples.
+
+## 中文導讀
+
+這四個範例使用獨立程式碼。字型案例連至[個人官網](https://hungchihsueh.com/zh-TW)，其他案例使用合成資料。目錄範例重現驗證規模，原始正式站的測量方式見 [Sites 案例](https://hungchihsueh.com/zh-TW/projects/sites)。
+
+- [數字解析](numbers/)只在替換後整串有效時提示修正，保留原始輸入與小數精度。
+- [發布驗證](release/)區分內容不符和讀取失敗，避免把失敗頁面漏算成成功。
+- [字型載入](fonts/)檢查瀏覽器的實際請求，頁面仍能正常顯示時也可找出多餘下載。
+- [空間查詢](spatial/)比較外框相交、幾何相交與交集面積。資料只用示意座標。
+
+Built with Codex assistance. The examples use no employer source code, customer records, credentials or private infrastructure.
