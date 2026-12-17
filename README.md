@@ -6,7 +6,7 @@ Four small checks for mistakes that can survive a happy-path demo. Start with th
 | --- | --- | --- |
 | [Can a space be repaired safely?](numbers/) | `npm test` | 900 generated inputs across 12 locales plus boundary checks |
 | [Did every page match?](release/) | `npm test` | 20,554 **synthetic** HTML documents, 8 injected interruptions and a failure test |
-| [Did the browser fetch the full font?](fonts/) | `npm run test:fonts` | 2 languages × 5 routes × 2 widths on my live portfolio |
+| [Did the browser fetch the full font?](fonts/) | `npm run test:fonts` | 2 languages × 10 routes × 2 widths on my live portfolio |
 | [Do overlapping boxes imply intersecting shapes?](spatial/) | `npm run test:gis` | 4 synthetic PostGIS cases, including a hole and a touching edge |
 
 ```mermaid
@@ -16,6 +16,10 @@ flowchart LR
   G[Fresh Chromium context] --> H[Font request log] --> I[Regression assertion]
   J[Synthetic polygons] --> K[Bounding boxes] --> L[Exact spatial predicate]
 ```
+
+## Continuous integration
+
+[Verification runs](https://github.com/hungchihsueh/engineering-examples/actions/workflows/verify.yml) run on pull requests, pushes to main and manual dispatch. The Node.js tests use local fixtures, the SQL checks use a disposable PostGIS service and the Chromium job makes 40 fresh page visits to the public portfolio. A live-site outage can fail the browser job independently of the offline checks.
 
 ## Quick start
 

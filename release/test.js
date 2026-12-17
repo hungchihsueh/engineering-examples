@@ -31,3 +31,28 @@ test('changed bytes and persistent failures stay visible', async()=>{
   assert.deepEqual(rows.map(x=>[x.status,x.attempt]),[['mismatch',1],['unavailable',2],['unavailable',1]])
   await assert.rejects(verify([],()=>'',0),RangeError)
 })
+
+test('a reset followed by a content mismatch must still fail verification', async()=>{
+  const attempts=[]
+  const rows=await verify([row('stale')],async path=>{
+    attempts.push(path)
+    if(attempts.length===1) throw reset()
+    return html('previous-build')
+  })
+  assert.deepEqual(attempts,['stale','stale'])
+  assert.deepEqual(rows,[{path:'stale',attempt:2,status:'mismatch'}])
+})
+
+test('do not retry non-transient failures or drop the next page',async()=>{
+  const calls=[]
+  const rows=await verify(['denied','ok'].map(row),async path=>{
+    calls.push(path)
+    if(path==='denied') throw Object.assign(new Error('denied'),{code:'EACCES'})
+    return html(path)
+  },1)
+  assert.deepEqual(calls,['denied','ok'])
+  assert.deepEqual(rows.map(x=>x.status),['unavailable','match'])
+  for(const value of [-1,1.5,NaN,Infinity]) {
+    await assert.rejects(verify([],()=>'',value),RangeError)
+  }
+})
