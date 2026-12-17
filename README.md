@@ -1,6 +1,6 @@
 # Engineering examples · 工程驗證範例
 
-Four small checks for mistakes that can survive a happy-path demo. Start with the [tests](numbers/test.ts) or the [spatial query](spatial/check.sql). Each example is independently runnable. [中文導讀](#中文導讀)
+Six small checks for mistakes that can survive a happy-path demo. Start with the [tests](numbers/test.ts) or the [spatial query](spatial/check.sql). Each example is independently runnable. [中文導讀](#中文導讀)
 
 | Question | Run | Evidence |
 | --- | --- | --- |
@@ -8,9 +8,13 @@ Four small checks for mistakes that can survive a happy-path demo. Start with th
 | [Did every page match?](release/) | `npm test` | 20,554 **synthetic** HTML documents, 8 injected interruptions and a failure test |
 | [Did the browser fetch the full font?](fonts/) | `npm run test:fonts` | 2 languages × 10 routes × 2 widths on my live portfolio |
 | [Do overlapping boxes imply intersecting shapes?](spatial/) | `npm run test:gis` | 4 synthetic PostGIS cases, including a hole and a touching edge |
+| [Can withdrawal survive a storage failure?](consent/) | `npm run test:consent` | Two tabs, intercepted events, normal and failing storage |
+| [Can a stale writer win?](transactions/) | `npm run test:race` | PostgreSQL lock wait, commit, rollback and replay |
 
 ```mermaid
 flowchart LR
+  M[Opt in twice] --> N[Withdraw in one tab] --> O[Count intercepted requests]
+  P[Lock one row] --> Q[Observe blocked writer] --> R[Check revision after commit or rollback]
   A[Generated text] --> B[Intl grouping validation] --> C[Correction or rejection]
   D[Build manifest] --> E[Bounded reader] --> F[SHA-256 results]
   G[Fresh Chromium context] --> H[Font request log] --> I[Regression assertion]
@@ -25,6 +29,8 @@ flowchart LR
 | A retry hides a stale page | [Retry a transient read](release/test.js) and still compare the digest. Retain mismatches and permanent errors in manifest order. | [Sites release](https://hungchihsueh.com/en/projects/sites) |
 | A missing glyph looks right but triggers an extra download | [Track requests](fonts/check.js) in fresh Chromium contexts. The full font remains available for dynamic text. The checks depend on the live site. | [Font loading](https://hungchihsueh.com/en/projects/portfolio) |
 | A site falls inside a polygon’s hole | [Use the box as a candidate filter](spatial/check.sql), then check the geometry. A shared edge counts as an intersection but has zero area. | [Site analysis](https://hungchihsueh.com/en/projects/spatial-analysis) |
+| Withdrawal fails to persist | Stop locally before notifying other tabs. Each new document starts disabled. | [Consent](consent/) |
+| A valid snapshot is stale | Check the revision in the write, then inspect the returned rows. | [Concurrency](transactions/) |
 
 ## Continuous integration
 
@@ -45,14 +51,15 @@ For the live browser check, install the pinned dependency and Chromium.
 ```sh
 npm ci
 npx playwright install chromium
+npm run test:consent
 npm run test:fonts
 ```
 
-For SQL, point psql at a **disposable** database with PostGIS enabled. See [setup and expected rows](spatial/). No server is needed for the other three examples.
+For SQL, point psql at a **disposable** database with PostGIS enabled. See [setup and expected rows](spatial/). The [transaction check](transactions/) also needs a scratch PostgreSQL database and Python 3.10+.
 
 ## 中文導讀
 
-這四個範例使用獨立程式碼。字型案例連至[個人官網](https://hungchihsueh.com/zh-TW)，其他案例使用合成資料。目錄範例重現驗證規模，原始正式站的測量方式見 [Sites 案例](https://hungchihsueh.com/zh-TW/projects/sites)。
+這六個範例使用獨立程式碼。字型案例連至[個人官網](https://hungchihsueh.com/zh-TW)，其他案例使用合成資料。目錄範例重現驗證規模，原始正式站的測量方式見 [Sites 案例](https://hungchihsueh.com/zh-TW/projects/sites)。
 
 - [數字解析](numbers/)只在替換後整串有效時提示修正，保留原始輸入與小數精度。
 - [發布驗證](release/)區分內容不符和讀取失敗，避免把失敗頁面漏算成成功。
@@ -62,3 +69,5 @@ For SQL, point psql at a **disposable** database with PostGIS enabled. See [setu
 在 [GitHub Actions](https://github.com/hungchihsueh/engineering-examples/actions/workflows/verify.yml) 可分別查看離線測試、PostGIS 查詢與正式站字型檢查。發布範例的 20,554 頁是合成資料，正式站結果另見各案例。
 
 Built with Codex assistance. The examples use no employer source code, customer records, credentials or private infrastructure.
+
+[跨分頁撤回](consent/)使用攔截的模擬事件。[併發還原](transactions/)使用獨立 PostgreSQL 測試庫。兩者由 Codex 協助建立。

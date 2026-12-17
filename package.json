@@ -8,7 +8,9 @@
   "scripts": {
     "test": "node --test numbers/test.ts release/test.js tests/locale-release.test.ts",
     "test:fonts": "node fonts/check.js",
-    "test:gis": "psql -X -v ON_ERROR_STOP=1 -f spatial/check.sql"
+    "test:gis": "psql -X -v ON_ERROR_STOP=1 -f spatial/check.sql",
+    "test:consent": "node consent/check.js",
+    "test:race": "python3 transactions/check.py"
   },
   "devDependencies": {
     "playwright": "1.65.0"
