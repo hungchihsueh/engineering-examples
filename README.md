@@ -21,6 +21,10 @@ flowchart LR
   J[Synthetic polygons] --> K[Bounding boxes] --> L[Exact spatial predicate]
 ```
 
+## Geospatial Data API
+
+[Run the FastAPI and PostGIS demo](geospatial-api/) with Docker Compose. The API validates a map selection, pages matches by ID and measures overlap in square metres. [Compare PostGIS plans](geospatial-api/benchmark/) with the same synthetic grid before and after a GiST index.
+
 ## Design decisions
 
 | Failure mode | Decision and tradeoff | Case study |
@@ -71,3 +75,5 @@ For SQL, point psql at a **disposable** database with PostGIS enabled. See [setu
 Built with Codex assistance. The examples use no employer source code, customer records, credentials or private infrastructure.
 
 [跨分頁撤回](consent/)使用攔截的模擬事件。[併發還原](transactions/)使用獨立 PostgreSQL 測試庫。兩者由 Codex 協助建立。
+
+[地理空間資料 API](geospatial-api/#繁體中文) 使用 FastAPI 與 PostGIS，包含 Compose、遷移、整合測試及索引量測。

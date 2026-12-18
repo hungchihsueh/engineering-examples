@@ -1,0 +1,62 @@
+name: Verify geospatial API
+on:
+  pull_request:
+    paths: ["geospatial-api/**", ".github/workflows/geospatial-api.yml"]
+  push:
+    branches: ["main"]
+    paths: ["geospatial-api/**", ".github/workflows/geospatial-api.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: geospatial-api
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build locked dependency images
+        run: docker compose --profile test build setup test
+      - name: Start PostGIS, migrate, seed and serve
+        run: docker compose up --detach --wait --wait-timeout 90 api
+      - name: Run integration tests with a separate database
+        run: docker compose run --rm --no-deps test
+      - name: Verify the published loopback interface
+        run: |
+          curl --fail --silent --show-error 'http://127.0.0.1:8012/readyz'
+          curl --fail --silent --show-error 'http://127.0.0.1:8012/v1/overlaps?west=121.11&south=25.01&east=121.12&north=25.02' \
+            | python3 -c 'import json,sys; r=json.load(sys.stdin); assert r["items"][0]["id"]==10; assert r["items"][0]["overlap_m2"]>0'
+      - name: Verify query equivalence across indexing states
+        run: |
+          mkdir -p dist
+          docker compose exec -T api python -m benchmark.run --side 60 --runs 5 > dist/ci-benchmark.json
+      - name: Package the verified image
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: |
+          docker save geospatial-data-api:demo | gzip -1 > dist/geospatial-data-api-linux-amd64.tar.gz
+          image_id=$(docker image inspect --format '{{.Id}}' geospatial-data-api:demo)
+          docker load -i dist/geospatial-data-api-linux-amd64.tar.gz
+          test "$image_id" = "$(docker image inspect --format '{{.Id}}' geospatial-data-api:demo)"
+          cd dist
+          sha256sum geospatial-data-api-linux-amd64.tar.gz ci-benchmark.json > SHA256SUMS
+      - name: Upload the verified image and checksums
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: geospatial-data-api-${{ github.sha }}
+          path: geospatial-api/dist/
+          if-no-files-found: error
+          compression-level: 0
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop disposable containers
+        if: always()
+        run: docker compose down --volumes --remove-orphans
